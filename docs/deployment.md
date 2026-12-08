@@ -40,6 +40,22 @@ generation is **not** affected by this setting; embeddings remain on the self-ho
 regardless, since moving them would mean re-embedding the entire FAISS index against a different
 model (a separate, larger decision, not yet made).
 
+## Access to the Modal model endpoints (ERP-136)
+
+Both Modal apps require a proxy token. A request without one gets 401.
+
+1. Create a token: `modal workspace proxy-tokens create`. Use one per caller group (live, CI) so
+   either can be replaced alone.
+2. Give each caller `<token-id>.<token-secret>`:
+   - Platform host and local runs: the `OLLAMA_API_KEY` environment variable. The `ollama` library
+     reads it from the process environment, so a `.env` file works only where it is exported
+     (systemd `EnvironmentFile`, Docker `env_file`).
+   - Evaluation gate: the `CI_MODAL_OLLAMA_TOKEN` repository secret.
+   - Langfuse: the API key of the LLM connection.
+3. To replace a token, create the new one, update callers, then delete the old one.
+
+Never commit a token or the production endpoint address.
+
 ## Hardware / VRAM sizing
 
 There is no universal safe number -- it depends on the exact model tag, its quantization, and the
@@ -151,12 +167,13 @@ repo.
 
 **LLM Connection** (Project Settings -> LLM Connections): provider name `modal-ollama`, adapter
 `openai` (Ollama's OpenAI-compatible endpoint), base URL
-`https://pankajkumar-bankar--self-hosted-rag-platform-ollama-olla-6f6aea.modal.run/v1`, custom
+`<your Modal endpoint URL>/v1`, API key: the proxy token (above), custom
 model `gemma3:4b`. Deliberately **not** OpenRouter or a hosted provider -- this reuses the same
 free, already-deployed Modal Ollama endpoint `GENERATION_OLLAMA_HOST`/`EMBEDDING_OLLAMA_HOST`
 already point at (ERP-037), so judge calls cost nothing beyond existing Modal compute. Important
 gotcha: Langfuse Cloud's Evaluators run on Langfuse's own servers, not locally -- a `localhost`
-Ollama endpoint is unreachable from there; the endpoint must be public, which Modal's already is.
+Ollama endpoint is unreachable from there; the endpoint must be reachable from the internet, which
+Modal's is, with the token.
 
 **Evaluator** ("Evaluators" -> New Evaluator): name `response-quality`, type LLM-as-a-judge,
 using the `modal-ollama`/`gemma3:4b` connection above. Prompt:
