@@ -902,3 +902,8 @@ after a final walkthrough surfaced two more real gaps, fixed the same day as ERP
 - Admin cross-user data visibility — the `admin` role is currently a distinction only (checked, but no elevated privilege); every ownership check is a bare `owner_id` equality with no admin bypass. Deferred rather than added untested at the tail of ERP-026 (surfaced by the final whole-branch review).
 - Self-service admin account creation — deliberately not exposed via `POST /auth/register`; still a manual/repository-level step (see ERP-040's resolution note for how the live deployment's first admin, `ops-admin@self-hosted-rag-platform.internal`, was created this way), deferred for future follow-up.
 - Operators with pre-ERP-031 ingested data should run `uv run python -m app.embedding.migrate_to_per_owner` before deploying ERP-031, then manually remove the old shared `data/faiss_index.bin` once the new per-owner indexes are confirmed correct.
+
+## Model endpoint access (ERP-136, live 2026-12-08)
+
+Both Modal Ollama apps require a proxy token (`docs/deployment.md`). Any older text describing them
+as public, or the `modal-ollama-health` probe as working, is superseded.
