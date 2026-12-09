@@ -907,3 +907,9 @@ after a final walkthrough surfaced two more real gaps, fixed the same day as ERP
 
 Both Modal Ollama apps require a proxy token (`docs/deployment.md`). Any older text describing them
 as public, or the `modal-ollama-health` probe as working, is superseded.
+
+## Model server idle window (ERP-137, 2026-12-09)
+
+`scaledown_window` is 300 s again (ERP-114's 900 s is superseded). The Grafana `modal-ollama-health`
+check was deleted; the Langfuse connection uses the proxy token. Modal credit was about USD 1.53 on
+2026-12-09 with a USD 0 spend limit: running out stops the apps until the next billing cycle.
