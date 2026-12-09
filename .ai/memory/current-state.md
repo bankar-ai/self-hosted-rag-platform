@@ -915,3 +915,9 @@ as public, or the `modal-ollama-health` probe as working, is superseded.
 `scaledown_window` is 300 s again (ERP-114's 900 s is superseded). The Grafana `modal-ollama-health`
 check was deleted; the Langfuse connection uses the proxy token. Modal credit was about USD 1.53 on
 2026-12-09 with a USD 0 spend limit: running out stops the apps until the next billing cycle.
+
+## Passage labels (ERP-138, live 2026-12-09)
+
+Every passage is labelled `Document: <name> | Section: <path>` when embedded, reranked and prompted
+(`app/ingestion/context.py`); stored text is unchanged. Documents uploaded before 2026-12-09 are indexed
+without the label until re-uploaded. Fund baseline: default 12/15, tuned 11/15.

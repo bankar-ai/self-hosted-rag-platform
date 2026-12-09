@@ -17,3 +17,8 @@ Tickets Touched: ERP-137, ERP-138
 
 - After merge: deploy to the VM, re-upload the fund documents, re-run the 15 questions on both
   settings, record scores in `evals/fund_test/RESULTS.md` (agentic-ai repository).
+
+## Result
+
+- Deployed to the VM; baseline re-run: default 6 to 12 of 15, tuned 9 to 11 of 15 (one run, graded by
+  Claude). Gate sits on the threshold, so a harder question set comes next.
