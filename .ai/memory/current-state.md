@@ -4,6 +4,8 @@ Living summary of what exists in this repository right now. Update in place as s
 
 ## What Exists
 
+- **Uploaded filenames are labels only** (ERP-117, live 2026-12-08): the VM runs commit
+  `503319e`, which is not yet on GitHub; `main` must receive it before the next `git pull` there.
 - The `.ai/` AI Engineering Operating System is fully built out:
   - `tickets/` — ticket template + lifecycle (ERP-002), tickets ERP-001–013
   - `adr/` — ADR template + lifecycle (ERP-003), ADR-001 ("Adopt Architecture Decision Records"), ADR-002 ("Branch Strategy & CI Approach"), ADR-003 ("Data Layer & Caching Architecture"), ADR-004 ("Automated Secrets Scanning")
