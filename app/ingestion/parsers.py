@@ -7,8 +7,10 @@ unresponsive before this fix). See
 docs/superpowers/specs/2026-09-17-docling-cloud-run-offload-design.md.
 """
 
+import re
 from typing import Any, Literal, cast
 
+import pymupdf
 import pymupdf4llm
 
 from app.ingestion.cloud_run_client import call_docling_service
@@ -40,6 +42,49 @@ def needs_fallback(fast_pages: list[dict[str, Any]], ocr_text_threshold: int) ->
     return False
 
 
+def _normalize(text: str) -> str:
+    """Lowercase alphanumeric tokens joined by one space, so markdown and spacing do not matter."""
+    return " ".join(re.findall(r"[a-z0-9]+", text.lower()))
+
+
+def native_text_lines(pdf_path: str) -> dict[int, list[str]]:
+    """The PDF's own text layer, one list of non-empty lines per 1-based page number."""
+    with pymupdf.open(pdf_path) as document:  # type: ignore[no-untyped-call]
+        return {
+            page.number + 1: [ln.strip() for ln in page.get_text().splitlines() if ln.strip()]
+            for page in document
+        }
+
+
+def restore_missing_lines(
+    pages: list[dict[str, Any]], native_lines: dict[int, list[str]]
+) -> list[dict[str, Any]]:
+    """Append native text lines that the quality parser left out (ERP-139).
+
+    docling treats a vector graphic (for example a riskometer dial) as a picture and its markdown
+    export drops the text drawn inside it, although the PDF holds that text as real text. A line
+    counts as missing when its normalized tokens are not found in the page's normalized text.
+    Lines that repeat on more than one page (running headers and footers, page numbers) are
+    skipped: docling drops them on purpose.
+    """
+    pages_per_line: dict[str, int] = {}
+    for lines in native_lines.values():
+        for key in {_normalize(re.sub(r"\d+", "", line)) for line in lines}:
+            pages_per_line[key] = pages_per_line.get(key, 0) + 1
+    restored = []
+    for page in pages:
+        haystack = _normalize(page["text"])
+        missing = [
+            line
+            for line in native_lines.get(page["page_number"], [])
+            if (needle := _normalize(line))
+            and needle not in haystack
+            and pages_per_line[_normalize(re.sub(r"\d+", "", line))] < 2
+        ]
+        restored.append({**page, "text": page["text"] + "\n\n" + "\n".join(missing)} if missing else page)
+    return restored
+
+
 def parse_quality(pdf_path: str, settings: IngestionSettings) -> tuple[list[dict[str, Any]], str]:
     """Quality parse (better tables + OCR) via the Cloud Run docling service (ERP-047).
 
@@ -62,10 +107,9 @@ def parse_pdf(
 
     if needs_fallback(fast_pages, settings.ocr_text_threshold):
         pages, confidence = parse_quality(pdf_path, settings)
-        return pages, "quality", confidence
+        return restore_missing_lines(pages, native_text_lines(pdf_path)), "quality", confidence
 
     normalized = [
-        {"text": page["text"], "page_number": page["metadata"]["page_number"]}
-        for page in fast_pages
+        {"text": page["text"], "page_number": page["metadata"]["page_number"]} for page in fast_pages
     ]
     return normalized, "fast", FAST_PATH_CONFIDENCE
