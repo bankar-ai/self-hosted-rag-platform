@@ -1,4 +1,4 @@
-"""Modal app: serves Ollama (embedding + generation models) as a public HTTPS endpoint.
+"""Modal app: serves Ollama (embedding + generation models) as a token-protected HTTPS endpoint.
 
 Not application code -- deployment infrastructure for ERP-037's live test deployment. The exposed
 endpoint speaks Ollama's native HTTP API directly (no custom proxy layer), so
@@ -6,6 +6,8 @@ endpoint speaks Ollama's native HTTP API directly (no custom proxy layer), so
 it completely unchanged once `GENERATION_MODEL`/`EMBEDDING_MODEL`/the respective `*_OLLAMA_HOST`
 settings point at this endpoint's URL -- see docs/deployment.md and the shared cross-project
 infrastructure-options.md tracked outside this repo (see ADR-008).
+
+Callers need a Modal proxy token in `OLLAMA_API_KEY` (ERP-136, docs/deployment.md).
 
 Deploy:  uv run modal deploy deploy/modal_ollama.py
 Models are pulled once at image-build time (baked into the image layer), not on every cold start.
@@ -41,7 +43,7 @@ app = modal.App(name="self-hosted-rag-platform-ollama", image=image)
 
 @app.cls(gpu="T4", scaledown_window=900)
 class OllamaServer:
-    """One container: runs `ollama serve`, exposed directly as a public HTTPS endpoint.
+    """One container: runs `ollama serve`, exposed as a token-protected HTTPS endpoint.
 
     `scaledown_window=900` (15 min, raised from 300 -- ERP-114): since generation moved to
     OpenRouter (ERP-106), this app serves embedding-only traffic, so it goes idle and cold-starts
@@ -51,7 +53,7 @@ class OllamaServer:
     (true always-warm) was evaluated and rejected -- would exhaust the free credit in ~27 hours.
     """
 
-    @modal.web_server(port=11434, startup_timeout=60)
+    @modal.web_server(port=11434, startup_timeout=60, requires_proxy_auth=True)
     def serve(self) -> None:
         """Start Ollama's own HTTP server; Modal proxies external traffic straight to port 11434.
 
