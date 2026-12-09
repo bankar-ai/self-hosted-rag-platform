@@ -38,3 +38,20 @@ def test_flashrank_reranker_empty_candidates_returns_empty_list_without_loading_
     monkeypatch.setattr(type(reranker._ranker), "rerank", _fail_if_called)
 
     assert reranker.rerank("anything", []) == []
+
+
+def test_reranker_scores_each_passage_with_its_document_and_section(monkeypatch):
+    seen = []
+
+    class _FakeRanker:
+        def rerank(self, request):
+            seen.extend(passage["text"] for passage in request.passages)
+            return [{"id": 0, "score": 0.9}]
+
+    reranker = object.__new__(FlashRankReranker)
+    reranker._ranker = _FakeRanker()
+
+    reranker.rerank("exit load?", [_chunk("c1", "Exit load: 0.50%.")])
+
+    assert seen == ["Document: doc | Section: Intro\nExit load: 0.50%."]
+
