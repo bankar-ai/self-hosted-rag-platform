@@ -6,6 +6,7 @@ from app.core.db import get_session_factory
 from app.embedding.client import EmbeddingClient, OllamaEmbeddingClient
 from app.embedding.config import EmbeddingSettings, get_embedding_settings
 from app.embedding.index import OwnerFaissIndexStore
+from app.ingestion.context import passage_with_context
 from app.ingestion.repository import delete_document, save_document_and_chunks
 from app.ingestion.schemas import Chunk
 
@@ -35,7 +36,9 @@ def embed_and_persist(
         settings.faiss_index_dir, settings.dimension
     )
 
-    vectors = embedding_client.embed([chunk.text for chunk in chunks])
+    vectors = embedding_client.embed(
+        [passage_with_context(chunk.source_filename, chunk.section_path, chunk.text) for chunk in chunks]
+    )
 
     session_factory = get_session_factory()
     with session_factory() as session:

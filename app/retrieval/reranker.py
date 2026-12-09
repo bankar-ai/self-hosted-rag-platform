@@ -4,6 +4,7 @@ from typing import Protocol
 
 from flashrank import Ranker, RerankRequest
 
+from app.ingestion.context import passage_with_context
 from app.retrieval.config import RerankerSettings
 from app.retrieval.schemas import RetrievedChunk
 
@@ -32,7 +33,15 @@ class FlashRankReranker:
             return []
         request = RerankRequest(
             query=query,
-            passages=[{"id": index, "text": candidate.text} for index, candidate in enumerate(candidates)],
+            passages=[
+                {
+                    "id": index,
+                    "text": passage_with_context(
+                        candidate.source_filename, candidate.section_path, candidate.text
+                    ),
+                }
+                for index, candidate in enumerate(candidates)
+            ],
         )
         ranked = self._ranker.rerank(request)
         return [
