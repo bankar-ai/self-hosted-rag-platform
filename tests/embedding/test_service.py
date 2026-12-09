@@ -65,7 +65,9 @@ def test_embed_and_persist_writes_to_postgres_and_faiss(tmp_path):
         faiss_index_store=faiss_index_store,
     )
 
-    assert fake_client.calls == [["chunk text 0", "chunk text 1"]]
+    assert fake_client.calls == [
+        ["Document: doc | Section: Intro\nchunk text 0", "Document: doc | Section: Intro\nchunk text 1"]
+    ]
     assert len(faiss_index_store.search(_TEST_OWNER_ID, [0.1] * 4, k=10)) == 2
 
     session_factory = get_session_factory()

@@ -40,9 +40,9 @@ app = modal.App(name="self-hosted-rag-platform-ollama-ci", image=image)
 
 @app.cls(gpu="T4", scaledown_window=300)
 class OllamaServer:
-    """One container: runs `ollama serve`, exposed directly as a public HTTPS endpoint."""
+    """One container: runs `ollama serve`, exposed as a token-protected HTTPS endpoint."""
 
-    @modal.web_server(port=11434, startup_timeout=60)
+    @modal.web_server(port=11434, startup_timeout=60, requires_proxy_auth=True)
     def serve(self) -> None:
         """Start Ollama's own HTTP server; Modal proxies external traffic straight to port 11434."""
         env = {**os.environ, "OLLAMA_HOST": "0.0.0.0:11434"}

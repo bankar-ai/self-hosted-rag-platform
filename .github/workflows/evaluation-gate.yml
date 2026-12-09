@@ -47,6 +47,8 @@ jobs:
       # it is.
       GENERATION_OLLAMA_HOST: ${{ secrets.CI_MODAL_OLLAMA_URL }}
       EMBEDDING_OLLAMA_HOST: ${{ secrets.CI_MODAL_OLLAMA_URL }}
+      # Modal proxy token, `<id>.<secret>`; the ollama client sends it as a Bearer header.
+      OLLAMA_API_KEY: ${{ secrets.CI_MODAL_OLLAMA_TOKEN }}
       # GenerationSettings.model defaults to "qwen3" (app/generation/config.py), which is not
       # one of the two models deploy/modal_ollama_ci.py bakes into the CI Modal image
       # (gemma3:4b + nomic-embed-text, matching production's deploy/modal_ollama.py) -- without
@@ -68,6 +70,10 @@ jobs:
           if [ -z "$GENERATION_OLLAMA_HOST" ]; then
             echo "::error::CI_MODAL_OLLAMA_URL secret is not set -- deploy deploy/modal_ollama_ci.py" \
                  "and add its endpoint URL as a repo secret before this gate can run."
+            exit 1
+          fi
+          if [ -z "$OLLAMA_API_KEY" ]; then
+            echo "::error::CI_MODAL_OLLAMA_TOKEN secret is not set (see docs/deployment.md)."
             exit 1
           fi
 

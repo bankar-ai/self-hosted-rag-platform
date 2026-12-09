@@ -4,6 +4,8 @@ Living summary of what exists in this repository right now. Update in place as s
 
 ## What Exists
 
+- **Uploaded filenames are labels only** (ERP-117, live 2026-12-08): the VM runs commit
+  `503319e`, which is not yet on GitHub; `main` must receive it before the next `git pull` there.
 - The `.ai/` AI Engineering Operating System is fully built out:
   - `tickets/` — ticket template + lifecycle (ERP-002), tickets ERP-001–013
   - `adr/` — ADR template + lifecycle (ERP-003), ADR-001 ("Adopt Architecture Decision Records"), ADR-002 ("Branch Strategy & CI Approach"), ADR-003 ("Data Layer & Caching Architecture"), ADR-004 ("Automated Secrets Scanning")
@@ -902,3 +904,14 @@ after a final walkthrough surfaced two more real gaps, fixed the same day as ERP
 - Admin cross-user data visibility — the `admin` role is currently a distinction only (checked, but no elevated privilege); every ownership check is a bare `owner_id` equality with no admin bypass. Deferred rather than added untested at the tail of ERP-026 (surfaced by the final whole-branch review).
 - Self-service admin account creation — deliberately not exposed via `POST /auth/register`; still a manual/repository-level step (see ERP-040's resolution note for how the live deployment's first admin, `ops-admin@self-hosted-rag-platform.internal`, was created this way), deferred for future follow-up.
 - Operators with pre-ERP-031 ingested data should run `uv run python -m app.embedding.migrate_to_per_owner` before deploying ERP-031, then manually remove the old shared `data/faiss_index.bin` once the new per-owner indexes are confirmed correct.
+
+## Model endpoint access (ERP-136, live 2026-12-08)
+
+Both Modal Ollama apps require a proxy token (`docs/deployment.md`). Any older text describing them
+as public, or the `modal-ollama-health` probe as working, is superseded.
+
+## Model server idle window (ERP-137, 2026-12-09)
+
+`scaledown_window` is 300 s again (ERP-114's 900 s is superseded). The Grafana `modal-ollama-health`
+check was deleted; the Langfuse connection uses the proxy token. Modal credit was about USD 1.53 on
+2026-12-09 with a USD 0 spend limit: running out stops the apps until the next billing cycle.

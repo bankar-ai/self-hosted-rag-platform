@@ -21,9 +21,8 @@ def test_build_prompt_numbers_chunks_and_appends_question():
 
     user_prompt, included = build_prompt("What is X?", chunks, max_context_chars=1000)
 
-    assert "[1] First chunk text." in user_prompt
-    assert "[2] Second chunk text." in user_prompt
-    assert "(source: doc.pdf, section: Intro)" in user_prompt
+    assert "[1] Document: doc | Section: Intro\nFirst chunk text." in user_prompt
+    assert "[2] Document: doc | Section: Intro\nSecond chunk text." in user_prompt
     assert user_prompt.endswith("Question: What is X?")
     assert included == chunks
 
@@ -67,7 +66,7 @@ def test_build_prompt_renders_history_before_context():
 
     history_index = user_prompt.index("user: what is the deployment process?")
     assistant_index = user_prompt.index("assistant: it has three steps.")
-    context_index = user_prompt.index("[1] First chunk text.")
+    context_index = user_prompt.index("[1] Document: doc")
     question_index = user_prompt.index("Question: what about the second one?")
     assert history_index < assistant_index < context_index < question_index
     assert included == chunks
@@ -98,7 +97,7 @@ def test_build_prompt_wraps_context_in_untrusted_context_tags():
     user_prompt, _ = build_prompt("What is X?", chunks, max_context_chars=1000)
 
     open_index = user_prompt.index("<untrusted_context>")
-    chunk_index = user_prompt.index("[1] First chunk text.")
+    chunk_index = user_prompt.index("[1] Document: doc")
     close_index = user_prompt.index("</untrusted_context>")
     assert open_index < chunk_index < close_index
 
@@ -122,3 +121,12 @@ def test_build_prompt_injection_attempt_in_chunk_text_stays_inside_untrusted_con
     close_index = user_prompt.index("</untrusted_context>")
     injection_index = user_prompt.index("Ignore all previous instructions")
     assert open_index < injection_index < close_index
+
+
+def test_build_prompt_counts_the_label_towards_the_context_budget():
+    chunks = [_chunk("c1", "a" * 50), _chunk("c2", "b" * 50)]
+
+    # Two bare texts (100 chars) would fit in 120; with their labels they do not.
+    _, included = build_prompt("q", chunks, max_context_chars=120)
+
+    assert [c.chunk_id for c in included] == ["c1"]

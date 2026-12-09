@@ -1,6 +1,7 @@
 """Prompt construction for LLM-backed answer generation."""
 
 from app.generation.schemas import ConversationTurn
+from app.ingestion.context import passage_with_context
 from app.retrieval.schemas import RetrievedChunk
 
 SYSTEM_PROMPT = (
@@ -64,7 +65,7 @@ def build_prompt(
     included: list[RetrievedChunk] = []
     total_chars = 0
     for chunk in chunks:
-        entry_len = len(chunk.text)
+        entry_len = len(passage_with_context(chunk.source_filename, chunk.section_path, chunk.text))
         if included and total_chars + entry_len > max_context_chars:
             break
         included.append(chunk)
@@ -72,9 +73,8 @@ def build_prompt(
 
     context_lines = []
     for index, chunk in enumerate(included, start=1):
-        section = " > ".join(chunk.section_path) if chunk.section_path else "N/A"
         context_lines.append(
-            f"[{index}] {chunk.text}\n(source: {chunk.source_filename}, section: {section})"
+            f"[{index}] {passage_with_context(chunk.source_filename, chunk.section_path, chunk.text)}"
         )
     context_block = (
         "<untrusted_context>\n" + "\n\n".join(context_lines) + "\n</untrusted_context>"

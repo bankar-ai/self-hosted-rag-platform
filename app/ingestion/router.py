@@ -11,6 +11,7 @@ from app.auth.schemas import CurrentUser
 from app.embedding.service import delete_document_and_vectors
 from app.ingestion import jobs
 from app.ingestion.config import get_settings
+from app.ingestion.filenames import safe_filename
 from app.ingestion.schemas import (
     ChunkDetailResponse,
     DocumentListResponse,
@@ -47,8 +48,10 @@ async def upload_pdf(
     settings = get_settings()
     max_size = settings.max_upload_size_bytes
 
+    # ERP-117: the client's filename is a label only; the path on disk is always ours.
+    filename = safe_filename(file.filename)
     tmp_dir = Path(tempfile.mkdtemp())
-    tmp_path = tmp_dir / file.filename
+    tmp_path = tmp_dir / "upload.pdf"
     total_bytes = 0
     try:
         with tmp_path.open("wb") as f:
@@ -65,7 +68,7 @@ async def upload_pdf(
         raise
 
     job_id = jobs.try_create_job(
-        current_user.id, str(tmp_path), file.filename, settings.max_active_jobs_per_user
+        current_user.id, str(tmp_path), filename, settings.max_active_jobs_per_user
     )
     if job_id is None:
         shutil.rmtree(tmp_dir, ignore_errors=True)
@@ -77,7 +80,7 @@ async def upload_pdf(
             ),
         )
     background_tasks.add_task(
-        jobs.run_ingestion_job, job_id, str(tmp_path), file.filename, settings, current_user.id
+        jobs.run_ingestion_job, job_id, str(tmp_path), filename, settings, current_user.id
     )
 
     return {"job_id": job_id}
